@@ -15,13 +15,17 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import UserMenu from "./UserMenu";
 
+const SIDEBAR_STORAGE_KEY = "dashboard_sidebar_open";
+
 // ── Mapa de rutas por acordeón ─────────────────────────────────────────────
 const ACCORDION_ROUTES = {
     agenda:    ["/dashboard/calendario", "/dashboard/calendarioGeneral", "/dashboard/bloqueosAgenda"],
     pacientes: ["/dashboard/listaPacientes", "/dashboard/GestionPaciente", "/dashboard/FichaClinica"],
     documentos:["/dashboard/presupuestoTratamiento", "/dashboard/recetaRapida", "/dashboard/recetaLentes", "/dashboard/examenDocumento"],
     servicios: ["/dashboard/profesionales", "/dashboard/ingresoProductos", "/dashboard/serviciosAgendamiento", "/dashboard/tarifaServicio"],
-    fichas:    ["/dashboard/fichasClinicasPlantillas", "/dashboard/categoriasProductos", "/dashboard/examenesClinicos"],
+    presupuestos: ["/dashboard/presupuestoTratamiento", "/dashboard/ingresoProductos", "/dashboard/categoriasProductos"],
+    fichasDiseno: ["/dashboard/fichasClinicasPlantillas"],
+    examenes: ["/dashboard/examenesClinicos"],
     contenido: ["/dashboard/portadaEdit", "/dashboard/publicacionesTituloDescripcion", "/dashboard/publicaciones"],
 };
 
@@ -30,6 +34,30 @@ function getActiveAccordion(pathname) {
         if (routes.some(r => pathname.startsWith(r))) return key;
     }
     return null;
+}
+
+function readStoredAccordions(pathname) {
+    const active = getActiveAccordion(pathname);
+
+    if (typeof window === "undefined") {
+        return new Set(active ? [active] : ["agenda"]);
+    }
+
+    try {
+        const saved = JSON.parse(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "[]");
+        if (Array.isArray(saved) && saved.length > 0) {
+            return new Set(saved);
+        }
+    } catch {}
+
+    return new Set(active ? [active] : ["agenda"]);
+}
+
+function persistAccordions(next) {
+    if (typeof window === "undefined") return;
+    try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify([...next]));
+    } catch {}
 }
 
 // ── Iconos ──────────────────────────────────────────────────────────────────
@@ -58,14 +86,14 @@ function NavItem({ href, icon, label }) {
             href={href}
             className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150 ${
                 isActive
-                    ? "bg-[#F3F0FF] text-[#6E56CF]"
-                    : "text-slate-600 hover:bg-[#F3F0FF] hover:text-[#6E56CF]"
+                    ? "bg-[#EEE7FF] text-[#6E56CF] shadow-[0_6px_16px_rgba(110,86,207,0.09)]"
+                    : "text-slate-600 hover:bg-[#EEE7FF] hover:text-[#6E56CF] hover:shadow-[0_6px_16px_rgba(110,86,207,0.08)]"
             }`}
         >
             <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-150 ${
                 isActive
-                    ? "bg-[#EDE9FE] text-[#6E56CF]"
-                    : "bg-slate-100 text-slate-500 group-hover:bg-[#EDE9FE] group-hover:text-[#6E56CF]"
+                    ? "bg-[#E2D8FF] text-[#6E56CF]"
+                    : "bg-slate-100 text-slate-500 group-hover:bg-[#E2D8FF] group-hover:text-[#6E56CF]"
             }`}>
                 {icon}
             </span>
@@ -82,8 +110,8 @@ function SubNavItem({ href, label }) {
             href={href}
             className={`group flex items-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium transition-all duration-150 ${
                 isActive
-                    ? "bg-[#EDE9FE] text-[#6E56CF]"
-                    : "text-slate-500 hover:bg-[#F3F0FF] hover:text-[#6E56CF]"
+                    ? "bg-[#E7DEFF] text-[#6E56CF] shadow-[0_5px_14px_rgba(110,86,207,0.08)]"
+                    : "text-slate-500 hover:bg-[#EEE7FF] hover:text-[#6E56CF]"
             }`}
         >
             <div className={`h-1.5 w-1.5 rounded-full transition-colors ${
@@ -112,17 +140,17 @@ function NavAccordion({ id, label, icon, children, openAccordions, onToggle }) {
             <button
                 type="button"
                 onClick={handleToggle}
-                className={`w-full flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150 ${
+                className={`group w-full flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150 ${
                     isOpen
-                        ? "bg-[#F3F0FF] text-[#6E56CF]"
-                        : "text-slate-600 hover:bg-[#F3F0FF] hover:text-[#6E56CF]"
+                        ? "bg-[#EEE7FF] text-[#6E56CF] shadow-[0_6px_16px_rgba(110,86,207,0.09)]"
+                        : "text-slate-600 hover:bg-[#EEE7FF] hover:text-[#6E56CF] hover:shadow-[0_6px_16px_rgba(110,86,207,0.08)]"
                 }`}
             >
                 <div className="flex items-center gap-3">
                     <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl transition-all duration-150 ${
                         isOpen
-                            ? "bg-[#EDE9FE] text-[#6E56CF]"
-                            : "bg-slate-100 text-slate-500"
+                            ? "bg-[#E2D8FF] text-[#6E56CF]"
+                            : "bg-slate-100 text-slate-500 group-hover:bg-[#E2D8FF] group-hover:text-[#6E56CF]"
                     }`}>
                         {icon}
                     </span>
@@ -148,25 +176,7 @@ function NavAccordion({ id, label, icon, children, openAccordions, onToggle }) {
 export default function SidebarNav() {
     const pathname = usePathname();
 
-    // Inicializa solo con el acordeón activo — valor seguro para SSR (sin sessionStorage)
-    const [openAccordions, setOpenAccordions] = useState(() => {
-        const active = getActiveAccordion(pathname);
-        return new Set(active ? [active] : ["agenda"]);
-    });
-
-    // Tras el montaje en cliente, restaura los acordeones guardados en sessionStorage
-    useEffect(() => {
-        try {
-            const saved = JSON.parse(sessionStorage.getItem("sidebar_open") || "[]");
-            if (saved.length > 0) {
-                setOpenAccordions(prev => {
-                    const next = new Set(prev);
-                    saved.forEach(k => next.add(k));
-                    return next;
-                });
-            }
-        } catch {}
-    }, []);
+    const [openAccordions, setOpenAccordions] = useState(() => readStoredAccordions(pathname));
 
     // Cuando cambia la ruta, asegura que el acordeón de la sección activa esté abierto
     useEffect(() => {
@@ -176,12 +186,12 @@ export default function SidebarNav() {
                 if (prev.has(active)) return prev;
                 const next = new Set(prev);
                 next.add(active);
+                persistAccordions(next);
                 return next;
             });
         }
     }, [pathname]);
 
-    // Persiste cambios en sessionStorage
     function toggleAccordion(id) {
         setOpenAccordions(prev => {
             const next = new Set(prev);
@@ -190,7 +200,7 @@ export default function SidebarNav() {
             } else {
                 next.add(id);
             }
-            try { sessionStorage.setItem("sidebar_open", JSON.stringify([...next])); } catch {}
+            persistAccordions(next);
             return next;
         });
     }
@@ -202,14 +212,13 @@ export default function SidebarNav() {
             {/* ── Navigation ── */}
             <nav className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
-                <NavItem href="/dashboard" icon={IcoHome} label="Inicio" />
+                <NavItem href="/dashboard" icon={IcoHome} label="Reservaciones" />
 
                 {/* ══ AGENDA ══ */}
                 <NavGroup label="AGENDA" />
 
                 <NavAccordion id="agenda" label="Agenda Clínica" icon={IcoCalendar} {...accProps}>
                     <SubNavItem href="/dashboard/calendario" label="Nueva Reserva" />
-                    <SubNavItem href="/dashboard/calendarioGeneral" label="Vista General" />
                     <SubNavItem href="/dashboard/bloqueosAgenda" label="Bloqueos" />
                 </NavAccordion>
 
@@ -232,7 +241,7 @@ export default function SidebarNav() {
                 </NavAccordion>
 
 
-                <NavAccordion id="fichas" label="Presupuestos" icon={IcoFichas} {...accProps}>
+                <NavAccordion id="presupuestos" label="Presupuestos" icon={IcoFichas} {...accProps}>
                     <SubNavItem href="/dashboard/presupuestoTratamiento" label="Generar presupuesto" />
                     <SubNavItem href="/dashboard/ingresoProductos" label="Tratamientos Disponibles" />
                     <SubNavItem href="/dashboard/categoriasProductos" label="Categorías de Tratamientos" />
@@ -247,11 +256,11 @@ export default function SidebarNav() {
                     <SubNavItem href="/dashboard/tarifaServicio" label="Tarifas por Profesional" />
                 </NavAccordion>
 
-                <NavAccordion id="fichas" label="Diseño de Fichas" icon={IcoFichas} {...accProps}>
+                <NavAccordion id="fichasDiseno" label="Diseño de Fichas" icon={IcoFichas} {...accProps}>
                     <SubNavItem href="/dashboard/fichasClinicasPlantillas" label="Modelos de Fichas" />
                 </NavAccordion>
 
-                <NavAccordion id="fichas" label="Crear Examenes" icon={IcoFichas} {...accProps}>
+                <NavAccordion id="examenes" label="Crear Examenes" icon={IcoFichas} {...accProps}>
                     <SubNavItem href="/dashboard/examenesClinicos" label="Exámenes Clínicos" />
                 </NavAccordion>
 
