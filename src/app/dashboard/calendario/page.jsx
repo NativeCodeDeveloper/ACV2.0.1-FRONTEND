@@ -25,8 +25,8 @@ const locales = { es: es };
 const dfStartOfWeek = (date) => startOfWeek(date, { locale: es });
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek: dfStartOfWeek, getDay, locales });
 const DnDCalendar = withDragAndDrop(Calendar);
-const HORA_MINIMA_AGENDA = 9;
-const HORA_MAXIMA_AGENDA = 20;
+const HORA_MINIMA_AGENDA = 8;
+const HORA_MAXIMA_AGENDA = 23;
 
 function crearHoraLimite(hora, minuto = 0, segundo = 0) {
     const fecha = new Date();
@@ -761,7 +761,7 @@ function CalendarioContent() {
         }
 
         if (!estaDentroHorarioAgenda(nuevoInicio, nuevoFin)) {
-            toast.error("Solo puedes agendar entre 09:00 y 20:00 horas, con un rango valido.");
+            toast.error("Solo puedes agendar entre 08:00 y 23:00 horas, con un rango valido.");
             return;
         }
 
@@ -786,7 +786,7 @@ function CalendarioContent() {
         nuevoFin.setFullYear(year, month - 1, day);
 
         if (!estaDentroHorarioAgenda(nuevoInicio, nuevoFin)) {
-            toast.error("Solo puedes agendar entre 09:00 y 20:00 horas, con un rango valido.");
+            toast.error("Solo puedes agendar entre 08:00 y 23:00 horas, con un rango valido.");
             return;
         }
 
@@ -828,7 +828,7 @@ function CalendarioContent() {
         if (!estaDentroHorarioAgenda(start, end)) {
             if (!selectionGuardRef.current.outOfHours) {
                 selectionGuardRef.current.outOfHours = true;
-                toast.error("Solo puedes agendar entre 09:00 y 20:00 horas.");
+                toast.error("Solo puedes agendar entre 08:00 y 23:00 horas.");
                 setTimeout(() => {
                     selectionGuardRef.current.outOfHours = false;
                 }, 1200);
@@ -1019,7 +1019,7 @@ function CalendarioContent() {
                 return false;
             }
             if (!estaDentroHorarioAgenda(inicio, final)) {
-                toast.error("Solo puedes agendar entre 09:00 y 20:00 horas.");
+                toast.error("Solo puedes agendar entre 08:00 y 23:00 horas.");
                 return false;
             }
             if (final < inicio) {
@@ -1181,7 +1181,7 @@ function CalendarioContent() {
             const inicio = new Date(`${fechaInicio}T${horaInicio}`);
             const final = new Date(`${fechaFinalizacion}T${horaFinalizacion}`);
             if (!estaDentroHorarioAgenda(inicio, final)) {
-                return toast.error("Solo puedes bloquear horarios entre 09:00 y 20:00 horas.");
+                return toast.error("Solo puedes bloquear horarios entre 08:00 y 23:00 horas.");
             }
 
             const res = await fetch(`${API}/bloqueoAgenda/InsertarBloqueo`, {
